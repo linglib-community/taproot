@@ -39,5 +39,8 @@ bin/tap map [ADDRESS]                                           # the map from t
 - `lib/test_map.sh`: opens a built page in headless Chrome and checks its views and gestures.
 - `bin/tap`: one command for all of it against the newest nightly table, kept in `~/.cache/taproot`
   (`tap up FILE`, `tap why A B`, `tap hot`, `tap changed`, `tap map ADDRESS`, `tap test`,
-  `tap measure FILE...` for a branch). `tap help` lists them.
+  `tap -l QUERY ...` for the checkout's own table, made as needed). `tap help` lists them.
+  The nightly table is one commit of `main`; `tap -l` measures the checkout it is run in, so it
+  answers for a branch and when no nightly table is to be had. `tap measure FILE...` narrows it to
+  some files and what they import, and `tap measure` alone widens it to every built module.
 - `mcp_server.py`: the same questions as MCP tools; `claude mcp add taproot -- python3 PATH/mcp_server.py`.
