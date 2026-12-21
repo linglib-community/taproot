@@ -28,8 +28,15 @@ refresh() {
   runs=$(gh run list --repo "$slug" --workflow docs.yml --status success --limit 1 --json databaseId,headSha -q '.[] | "\(.databaseId) \(.headSha)"')
   id=${runs%% *}; sha=${runs##* }
   if [ ! -f "$cache/$sha/table/table.tsv" ]; then
-    mkdir -p "$cache/$sha/table" "$cache/$sha/src"
-    gh run download "$id" --repo "$slug" -n declaration-dependencies -D "$cache/$sha/table"
+    # Download beside the cache and install only a complete table: a nightly whose extraction
+    # failed uploads an artifact with no table.tsv, and must not become `latest`.
+    local tmp; tmp=$(mktemp -d "$cache/.dl.XXXXXX")
+    if ! gh run download "$id" --repo "$slug" -n declaration-dependencies -D "$tmp" || [ ! -f "$tmp/table.tsv" ]; then
+      rm -rf "$tmp"
+      echo "tap: the nightly at ${sha:0:10} has no table (its extraction failed); keeping the table already here" >&2
+      [ -f "$cache/latest" ] && return 0; exit 2
+    fi
+    rm -rf "$cache/$sha/table"; mkdir -p "$cache/$sha/src"; mv "$tmp" "$cache/$sha/table"
     git -C "$repo" fetch -q origin "$sha" 2>/dev/null || git -C "$repo" fetch -q origin
     git -C "$repo" archive "$sha" Linglib Studies | tar -x -C "$cache/$sha/src"
     [ -f "$cache/latest" ] && [ "$(cat "$cache/latest")" != "$sha" ] && cp "$cache/latest" "$cache/previous"

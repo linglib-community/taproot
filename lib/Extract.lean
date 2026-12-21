@@ -34,7 +34,7 @@ unsafe def main (args : List String) : IO Unit := do
   -- pass 1: ids for linglib constants
   let mut ids : Std.HashMap Name Nat := {}
   let mut names : Array Name := #[]
-  for (n, _) in env.constants.map₁.toList do
+  for (n, _) in env.constants.map₁ do
     if let some i := env.getModuleIdxFor? n then
       if isLing modNames[i.toNat]! then
         ids := ids.insert n names.size
