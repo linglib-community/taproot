@@ -1,25 +1,19 @@
 #!/usr/bin/env python3
-"""Build the dependency map of the library: which declarations each study theorem's statement rests on.
+"""Write the declaration table of a linglib checkout: what each declaration's statement and body use.
 
-    python3 taproot.py [--out DIR] [--lib DIR] [--modules FILE]
-    python3 taproot.py --extract-only DIR
-    python3 taproot.py --from-table DIR [--out DIR]
+    python3 taproot.py --extract-only DIR [--lib DIR] [--modules FILE]
     python3 taproot.py --times BUILD_LOG
 
-Run it from a linglib checkout, or with `LINGLIB_ROOT` naming one, after `lake build`. It reads the compiled modules under `.lake/build/lib/lean` (or `--lib`), so a
-module that is not compiled, or whose imports are not, is left out and listed as unmeasured. `--modules`
-restricts the run to the modules a file lists and what they import. The page and its data land in `--out`
-(default `.lake/build/taproot`): `index.html`, `graph.json` and, where scikit-learn is installed,
-`landscape.json`, the layout of the page's map (`lib/landscape.py`).
-
-`--extract-only` stops after writing the declaration table to a directory, which the nightly build
-uploads; `--from-table` builds the page from such a directory without a compiled library.
+Run it from a linglib checkout, or with `LINGLIB_ROOT` naming one, after `lake build`. It reads the
+compiled modules under `.lake/build/lib/lean` (or `--lib`), so a module that is not compiled, or whose
+imports are not, is left out and listed as unmeasured. `--modules` restricts the run to the modules a
+file lists and what they import. `lib/query.py` and `lib/map.py` read the table.
 
 `--times` reads the seconds `lake build` printed for each module it built and merges them into
 `.lake/build/module-times.tsv`. A build only prints the modules it rebuilt, so the file keeps the
 last time seen for every other module; `--extract-only` copies it beside the table.
 """
-import argparse, collections, datetime, functools, os, re, subprocess, sys, tempfile
+import argparse, collections, datetime, functools, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.environ.get('LINGLIB_ROOT', os.getcwd()))    # the linglib checkout
@@ -114,39 +108,19 @@ def extract(args, table_dir):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--out', default=os.path.join(ROOT, '.lake/build/taproot'))
+    todo = ap.add_mutually_exclusive_group(required=True)
+    todo.add_argument('--extract-only', metavar='DIR')
+    todo.add_argument('--times', metavar='BUILD_LOG')
     ap.add_argument('--lib', default=os.path.join(ROOT, '.lake/build/lib/lean'))
     ap.add_argument('--modules')
-    ap.add_argument('--extract-only', metavar='DIR')
-    ap.add_argument('--from-table', metavar='DIR')
-    ap.add_argument('--times', metavar='BUILD_LOG')
     args = ap.parse_args()
-    for k in ('out', 'lib', 'modules', 'extract_only', 'from_table'):
+    for k in ('extract_only', 'times', 'lib', 'modules'):
         if getattr(args, k): setattr(args, k, os.path.abspath(getattr(args, k)))
-    if args.times: args.times = os.path.abspath(args.times)
     if not os.path.isdir(os.path.join(ROOT, 'Linglib')):
         sys.exit(f'{ROOT} is not a linglib checkout: run from one, or set LINGLIB_ROOT')
     os.chdir(ROOT); os.environ['LINGLIB_ROOT'] = ROOT
-    if args.times:
-        return merge_times(args.times)
-    if args.extract_only:
-        return extract(args, args.extract_only)
-    with tempfile.TemporaryDirectory() as tmp:
-        d = args.from_table or tmp
-        if not args.from_table: extract(args, d)
-        subprocess.run([sys.executable, os.path.join(HERE, 'lib/analyze.py'), os.path.join(d, 'table.tsv'),
-                        os.path.join(d, 'mods.txt'), os.path.join(d, 'missing.txt'), args.out], check=True)
-    with open(os.path.join(HERE, 'lib/page.html'), encoding='utf-8') as src, \
-            open(os.path.join(args.out, 'index.html'), 'w', encoding='utf-8') as dst:
-        dst.write(src.read())
-    try:
-        import sklearn  # noqa: F401
-    except ImportError:
-        print('scikit-learn is not installed: the page is written without its map')
-    else:
-        subprocess.run([sys.executable, os.path.join(HERE, 'lib/landscape.py'),
-                        os.path.join(args.out, 'graph.json'), args.out], check=True)
-    print(f'wrote {args.out}')
+    if args.times: merge_times(args.times)
+    else: extract(args, args.extract_only)
 
 
 if __name__ == '__main__':
