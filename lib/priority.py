@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Review priority of every file: how much rests on it times how much its own signals say to look.
 
-Used by `map.py` for the map's "review priority" mode; `landscape.py` takes its weights from here.
+Used by `map.py` for the map's "review priority" mode.
 
 Exposure is how far an error in a file travels: for a study, `1 + log2(1 + claims)`, its number of
 theorems; for a library file, `1 + log2(1 + studies resting on it) + log2(1 + files above it) / 2`.
@@ -15,13 +15,12 @@ The signal score is a weighted mean, by `WEIGHTS`, of signals in [0, 1]:
     thin              the share of its claims that reach the library through at    a measured study
                       most three of its declarations
 
-Priority is exposure times the signal score. A generated data file has priority 0. The flagged
-declarations of `analyze.py` (weight `flagged`) are not computed here, so the mean is over the
-signals above; a file with no row in the table has the two text signals only.
+Priority is exposure times the signal score. A generated data file has priority 0. A file with no
+row in the table has the two text signals only.
 """
 import math, os, re
 
-WEIGHTS = {'stops': 1.0, 'thin': 0.5, 'decide': 1.0, 'flagged': 0.8, 'unused_imports': 0.6, 'no_claims': 0.5}
+WEIGHTS = {'stops': 1.0, 'thin': 0.5, 'decide': 1.0, 'unused_imports': 0.6, 'no_claims': 0.5}
 ORDER = ['decide', 'stops', 'thin', 'unused_imports', 'no_claims']        # the page names a signal by its place here
 THEOREM = re.compile(r'^\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|public|nonrec)\s+)*theorem\s+([^\s:({\[⦃]+)', re.M)
 THIN = 3
